@@ -316,6 +316,36 @@
           "url": "https://www.etsy.com/es/listing/4621708265/pack-de-miniaturas-ciudad-neon-o-30"
         }
       ]
+    },
+    {
+      "id": "multiagent-guide",
+      "shelf": "ai",
+      "cover": "etsy-4621943285.jpg",
+      "alt": "Cover: Multi-Agent AI Systems, a practical guide to building AI agent teams, with 5 AI frameworks and 14 hands-on demos.",
+      "tags": ["Guide", "Source code"],
+      "stores": [
+        {
+          "store": "Etsy",
+          "title": "AI Agents Source Code | 14 Multi-Agent Demo Projects, 5 AI Frameworks & PDF Guide",
+          "price": "30",
+          "url": "https://www.etsy.com/es/listing/4621943285/guia-de-sistemas-multiagente-con-ia-o-14"
+        }
+      ]
+    },
+    {
+      "id": "sdd-guide",
+      "shelf": "ai",
+      "cover": "etsy-4633301925.jpg",
+      "alt": "Cover: Spec-Driven Development with AI, a practical guide to building a real SaaS with OpenSpec, Spec Kit, BMAD, Skills and Superpowers.",
+      "tags": ["Guide", "Source code"],
+      "stores": [
+        {
+          "store": "Etsy",
+          "title": "Spec-Driven Development with AI | OpenSpec, Spec Kit, BMAD, Superpowers, Skills | Complete SaaS Project, Source Code and PDF Guide",
+          "price": "20",
+          "url": "https://www.etsy.com/es/listing/4633301925/desarrollo-de-software-con-ia-y-sdd-o"
+        }
+      ]
     }
   ]
 }
