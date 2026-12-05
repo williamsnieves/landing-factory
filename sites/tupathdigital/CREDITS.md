@@ -42,5 +42,6 @@ Photographs come from Wikimedia Commons (renditions served by `upload.wikimedia.
 | `apple-touch-icon.png`           | tupathdigital | Own brand logo, provided by the owner for the landing; icon cropped from it | no           | Apple touch icon: the circle mark of logo.webp on white, 180 px, no wordmark                                             |
 | `etsy-4621708265.jpg`            | tupathdigital | Owner's own product image from their store listing                          | no           | Product image: Neon Crime City Thumbnail Pack (30 open world gaming backgrounds)                                         |
 | `etsy-4621943285.jpg`            | tupathdigital | Owner's own product image from their store listing                          | no           | Product image: Multi-Agent AI Systems, a practical guide to building AI agent teams                                      |
+| `etsy-4633301925.jpg`            | tupathdigital | Owner's own product image from their store listing                          | no           | Product image: Spec-Driven Development with AI, a practical guide with a complete SaaS project and source code           |
 
 <!-- credits:end -->

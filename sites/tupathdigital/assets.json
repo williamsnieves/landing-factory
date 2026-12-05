@@ -199,6 +199,14 @@
       "permission": "Owner's own product image from their store listing",
       "credit": false,
       "note": "Product image: Multi-Agent AI Systems, a practical guide to building AI agent teams"
+    },
+    {
+      "file": "etsy-4633301925.jpg",
+      "source": "customer",
+      "owner": "tupathdigital",
+      "permission": "Owner's own product image from their store listing",
+      "credit": false,
+      "note": "Product image: Spec-Driven Development with AI, a practical guide with a complete SaaS project and source code"
     }
   ]
 }

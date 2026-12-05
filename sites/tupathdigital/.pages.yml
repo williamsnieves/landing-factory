@@ -70,6 +70,7 @@ content:
                 - { value: etsy-4297967816.jpg, label: etsy-4297967816.jpg }
                 - { value: etsy-4621708265.jpg, label: etsy-4621708265.jpg }
                 - { value: etsy-4621943285.jpg, label: etsy-4621943285.jpg }
+                - { value: etsy-4633301925.jpg, label: etsy-4633301925.jpg }
           - name: alt
             label: Texto alternativo de la portada
             description: 'Qué se ve en la portada (obligatorio si hay portada).'
