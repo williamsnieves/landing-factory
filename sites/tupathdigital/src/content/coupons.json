@@ -1,16 +1,16 @@
 {
   "coupons": [
     {
-      "code": "BLACKFRIDAY2026",
+      "code": "CHRISTMAS2026",
       "discount": "50%",
       "store": "Etsy",
-      "endsOn": "2026-11-30"
+      "endsOn": "2026-12-31"
     },
     {
-      "code": "5HD3J76",
+      "code": "PULW53D",
       "discount": "50%",
       "store": "Gumroad",
-      "endsOn": "2026-11-30"
+      "endsOn": "2026-12-31"
     }
   ]
 }
