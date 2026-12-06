@@ -183,7 +183,7 @@ test('the production template is the OSM server; OSM_TILE_URL needs a test run',
   );
   assert.match(
     USER_AGENT,
-    /^landing-factory\/1\.0 \(\+https:\/\/github\.com\/.+\)/,
+    /^landing-factory\/1\.0 \(\+https:\/\/williansnieves\.com\)/,
   );
   assert.doesNotMatch(USER_AGENT, /@/);
 });

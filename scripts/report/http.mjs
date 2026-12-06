@@ -3,7 +3,7 @@
 // itself with NODE_USE_ENV_PROXY (see scripts/landing-report.mjs).
 
 export const USER_AGENT =
-  'landing-factory-report/0.1 (+https://github.com/williamsnieves/landing-factory)';
+  'landing-factory-report/0.1 (+https://williansnieves.com)';
 
 const TLS_CODES =
   /^(CERT_|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_|ERR_TLS_|ERR_SSL_|ERR_OSSL_|HOSTNAME_MISMATCH|LEAF_SIGNATURE_VERIFY|EPROTO)/;

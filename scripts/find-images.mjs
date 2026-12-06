@@ -51,8 +51,7 @@ import { validateSlug } from './new-site.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const USER_AGENT =
-  'landing-factory/0.1 (https://github.com/williamsnieves/landing-factory)';
+export const USER_AGENT = 'landing-factory/0.1 (https://williansnieves.com)';
 export const API = 'https://commons.wikimedia.org/w/api.php';
 /** Widths upload.wikimedia.org serves reliably; thumb.wikimedia.org is blocked in cloud sessions. */
 export const STANDARD_WIDTHS = [960, 1280, 1920];

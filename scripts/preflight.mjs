@@ -15,8 +15,7 @@ import { hasBriefFile, isPlanningEntry } from './lib/sites.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Descriptive User-Agent: Wikimedia asks every client to send one. */
-export const USER_AGENT =
-  'landing-factory/0.1 (https://github.com/williamsnieves/landing-factory)';
+export const USER_AGENT = 'landing-factory/0.1 (https://williansnieves.com)';
 
 /** Hosts that must answer. `ok` decides which HTTP statuses count as "reachable". */
 export const HOST_CHECKS = [
