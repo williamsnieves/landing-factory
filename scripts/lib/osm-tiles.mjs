@@ -19,7 +19,7 @@ import sharp from 'sharp';
 
 export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const USER_AGENT =
-  'landing-factory/1.0 (+https://github.com/williamsnieves/landing-factory) static map at build time';
+  'landing-factory/1.0 (+https://williansnieves.com) static map at build time';
 export const TILE_SIZE = 256;
 export const MAX_TILES = 16;
 export const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

@@ -24,7 +24,7 @@ A local business wants its place on the page. The factory shows it as a **static
 `tile.openstreetmap.org` is a donated service (<https://operations.osmfoundation.org/policies/tiles/>): heavy use, bulk downloads and missing identification are not allowed. The script therefore:
 
 - fetches **at most 16 tiles per render** (a request that needs more is refused before any request: use a smaller `--width` and `--height`; the default needs at most 15), **one at a time** with a pause after each request, never in parallel;
-- sends a `User-Agent` that names the tool (`landing-factory/1.0 (+https://github.com/williamsnieves/landing-factory) static map at build time`, no email address);
+- sends a `User-Agent` that names the tool (`landing-factory/1.0 (+https://williansnieves.com) static map at build time`, no email address);
 - caches every tile for **7 days** in `.cache/osm-tiles/` (git-ignored), so a second render makes no request;
 - accepts only a PNG of a sane size, and never sends a visitor to the tile server.
 
