@@ -44,7 +44,7 @@ export async function homeJsonLd(site: URL) {
             '@type': 'Offer',
             url: store.url,
             price: store.amount,
-            priceCurrency: 'USD',
+            priceCurrency: 'EUR',
           })),
         };
       }),
