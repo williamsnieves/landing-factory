@@ -101,8 +101,8 @@ content:
                 type: string
                 required: true
               - name: price
-                label: Precio (USD)
-                description: 'Solo el número con punto decimal, por ejemplo 4.10.'
+                label: Precio (EUR)
+                description: 'En euros, como en el editor del anuncio. Solo el número con punto decimal, por ejemplo 3.90 o 11.'
                 type: string
                 required: true
               - name: url

@@ -47,7 +47,7 @@ export type StoreName = 'Etsy' | 'Gumroad';
 export interface Store {
   name: StoreName;
   title: string;
-  /** Price as listed, formatted like "$14.50". */
+  /** Price as listed, formatted like "€14.50" (both stores price in euros). */
   price: string;
   /** The same price as a plain number string ("14.50"), for structured data. */
   amount: string;
@@ -74,13 +74,13 @@ export interface Shelf {
   items: Product[];
 }
 
-const formatPrice = (value: string) => `$${Number(value).toFixed(2)}`;
+const formatPrice = (value: string) => `€${Number(value).toFixed(2)}`;
 
 export interface Catalog {
   shelves: Shelf[];
   /** Total distinct products on the page. */
   productCount: number;
-  /** Lowest listed price in the catalog, as shown on a card ("$4.10"). */
+  /** Lowest listed price in the catalog, as shown on a card ("€3.50"). */
   lowestPrice: string;
   /** Number of stores that sell the products. */
   storeCount: number;
