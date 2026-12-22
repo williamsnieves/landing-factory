@@ -14,9 +14,9 @@
 
 ## 3. Checks
 
-- [ ] 3.1 Report `legal-consent`, `lf-consent` essential, `cloudflareinsights.com` cookieless. Verify: report tests.
-- [ ] 3.2 QA interception, `consent` group, `pages[].consent`, Lighthouse host resolver rules. Verify: QA fixtures and QA on the starter.
-- [ ] 3.3 `check-landing` `analytics` rule. Verify: tests.
+- [x] 3.1 Report `legal-consent`, `lf-consent` essential, `cloudflareinsights.com` cookieless. Verify: report tests.
+- [x] 3.2 QA interception, `consent` group, `pages[].consent`, Lighthouse host resolver rules. Verify: QA fixtures and QA on the starter.
+- [x] 3.3 `check-landing` `analytics` rule. Verify: tests.
 
 ## 4. Generation and docs
 

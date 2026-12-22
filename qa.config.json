@@ -72,7 +72,7 @@
   },
   "legal": {
     "essentialCookies": ["__cf_bm", "cf_clearance"],
-    "essentialStorageKeys": [],
+    "essentialStorageKeys": ["lf-consent"],
     "trackers": []
   },
   "aiImages": {
