@@ -1,0 +1,41 @@
+---
+// Demo of the analytics layer (docs/analytics.md): the consent banner for GA4 and the Meta Pixel with fixture IDs, and
+// the "Cookie settings" control in the footer. `noindex`, out of the sitemap. Nothing loads from Google or Meta until
+// a choice is made; tests and QA intercept those hosts. Delete this folder in a real landing.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Analytics from '../../components/analytics/Analytics.astro';
+import CookieSettingsLink from '../../components/analytics/CookieSettingsLink.astro';
+import { addDemoCsp, DEMO_ANALYTICS } from './_demo';
+// The demo providers' origins join this page's CSP (Astro's CSP runtime API). A real site gets them from
+// astro.config.mjs, which reads src/data/analytics.json.
+addDemoCsp(Astro.csp);
+---
+
+<BaseLayout
+  title="Analytics demo"
+  description="Demo page of the analytics layer: a consent banner for Google Analytics and the Meta Pixel that loads nothing before a choice."
+  noindex
+>
+  <section class="mx-auto max-w-3xl px-6 pt-24 pb-24">
+    <p class="text-ink-soft mb-4 text-sm tracking-widest uppercase">
+      Analytics
+    </p>
+    <h1 class="font-display text-3xl leading-tight text-balance">
+      Measure visits only after the visitor says yes.
+    </h1>
+    <p class="text-ink-soft mt-6 text-lg">
+      Google Analytics and the Meta Pixel stay out of this page until you accept
+      them. Rejecting is one click, like accepting, and the cookie settings link
+      below lets you change your mind at any time.
+    </p>
+  </section>
+  <footer slot="footer" class="border-line border-t">
+    <div class="text-ink-soft mx-auto flex max-w-3xl flex-wrap gap-x-6 gap-y-2 px-6 py-8 text-sm">
+      <a href="/analytics/privacy/" class="underline underline-offset-4">
+        Privacy policy
+      </a>
+      <CookieSettingsLink locale="en" />
+    </div>
+  </footer>
+  <Analytics slot="footer" config={DEMO_ANALYTICS} locale="en" />
+</BaseLayout>

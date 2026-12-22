@@ -29,6 +29,7 @@ export const COPIED_PATHS = [
   'src/components/forms',
   'src/components/maps',
   'src/components/video',
+  'src/components/analytics',
   'src/components/prospect',
   'src/styles',
   'src/env.d.ts',

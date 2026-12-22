@@ -1,0 +1,25 @@
+---
+// "Cookie settings" control for the footer of every page of a site with GA4 or the Meta Pixel (docs/analytics.md).
+// It reopens the consent banner of <Analytics />, so withdrawing consent is as easy as giving it. A button styled as a
+// link (it opens a panel, it navigates nowhere), hidden until client.ts runs: without JavaScript nothing is stored, so
+// there is nothing to change. Not legal advice.
+import { analyticsTexts } from './texts';
+
+interface Props {
+  /** Locale of the label (default: Astro.currentLocale, else English). */
+  locale?: string;
+  class?: string;
+}
+
+const { locale = Astro.currentLocale, class: className } = Astro.props;
+const t = analyticsTexts(locale);
+---
+
+<button
+  type="button"
+  data-consent-open
+  hidden
+  class:list={['underline underline-offset-4', className]}
+>
+  {t.cookieSettings}
+</button>

@@ -61,6 +61,7 @@ test('every built page carries a CSP meta tag whose script-src has hashes and no
     '3d/index.html',
     'islands/index.html',
     'forms/index.html',
+    'analytics/index.html',
   ]) {
     const html = readFileSync(join(outDir, file), 'utf8');
     const meta =
@@ -77,10 +78,10 @@ test('every built page carries a CSP meta tag whose script-src has hashes and no
 });
 
 test(
-  'no securitypolicyviolation fires while loading and scrolling /, /3d/, /islands/ and /forms/',
+  'no securitypolicyviolation fires while loading and scrolling /, /3d/, /islands/, /forms/ and /analytics/',
   { skip },
   async () => {
-    for (const path of ['/', '/3d/', '/islands/', '/forms/']) {
+    for (const path of ['/', '/3d/', '/islands/', '/forms/', '/analytics/']) {
       const context = await browser.newContext({
         viewport: { width: 1440, height: 900 },
       });

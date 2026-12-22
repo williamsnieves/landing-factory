@@ -8,9 +8,9 @@
 
 ## 2. Layer and CSP
 
-- [ ] 2.1 `src/components/analytics/` (`Analytics.astro`, `CookieSettingsLink.astro`, `client.ts`, `texts.ts`), the `/analytics/` noindex demo. Verify: build, lint, knip entry, browser test of the demo (banner, reject, accept, settings, withdrawal, no-JS, 375 px).
-- [ ] 2.2 `new-site` copies the layer; `site-layers.mjs` knows `analytics`. Verify: layer tests.
-- [ ] 2.3 `astro.config.mjs` adds the origins from `src/data/analytics.json`. Verify: CSP origin tests per provider and the starter's unchanged policy.
+- [x] 2.1 `src/components/analytics/` (`Analytics.astro`, `CookieSettingsLink.astro`, `client.ts`, `texts.ts`), the `/analytics/` noindex demo. Verify: build, lint, knip entry, browser test of the demo (banner, reject, accept, settings, withdrawal, no-JS, 375 px).
+- [x] 2.2 `new-site` copies the layer; `site-layers.mjs` knows `analytics`. Verify: layer tests.
+- [x] 2.3 `astro.config.mjs` adds the origins from `src/data/analytics.json`. Verify: CSP origin tests per provider and the starter's unchanged policy.
 
 ## 3. Checks
 
