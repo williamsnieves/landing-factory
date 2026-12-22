@@ -46,6 +46,7 @@ const EXPECTED_FILES = [
   'src/components/analytics/Analytics.astro',
   'src/components/analytics/CookieSettingsLink.astro',
   'src/components/analytics/client.ts',
+  'src/components/analytics/scripts.ts',
   'src/components/analytics/texts.ts',
   'src/components/analytics/types.ts',
   'src/components/forms/LeadForm.astro',
