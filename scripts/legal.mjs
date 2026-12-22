@@ -27,6 +27,7 @@ import {
   formatErrors,
   validateBrief,
 } from './lib/brief-schema.mjs';
+import { CONSENT_PROVIDERS, providersOf } from './lib/analytics.mjs';
 import { SLUG_PATTERN } from './lib/sites.mjs';
 import { loadDist } from './report/dist-scan.mjs';
 import { externalLoads } from './report/legal.mjs';
@@ -174,6 +175,16 @@ export function legalData(brief, { thirdPartyHosts = [] } = {}) {
   const legal = brief.legal ?? {};
   const markets = (legal.markets ?? []).map(text).filter(Boolean);
   const rules = rulesForMarkets(markets);
+  // Analytics (docs/analytics.md): the providers the privacy policy names. GA4 or the Meta Pixel make the privacy
+  // policy required for any market, because the consent banner links it. Without analytics nothing changes.
+  const analyticsProviders = providersOf(brief.analytics ?? {});
+  if (
+    analyticsProviders.some((id) =>
+      CONSENT_PROVIDERS.some((p) => p.id === id),
+    ) &&
+    !rules.pages.includes('privacy')
+  )
+    rules.pages = ['privacy', ...rules.pages];
   const holder = {
     name: text(legal.holder?.name),
     taxId: text(legal.holder?.taxId),
@@ -187,6 +198,7 @@ export function legalData(brief, { thirdPartyHosts = [] } = {}) {
     // `true` for a brief that only says forms collect data; the details once the brief has `forms`.
     forms: formsProcessing(brief) ?? legal.processing?.forms === true,
     embeds: (legal.processing?.embeds ?? []).map(text).filter(Boolean),
+    ...(analyticsProviders.length ? { analyticsProviders } : {}),
   };
   if (
     brief.contact?.mapInteractive === true &&

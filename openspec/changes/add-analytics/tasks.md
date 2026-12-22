@@ -2,9 +2,9 @@
 
 ## 1. Brief and data
 
-- [ ] 1.1 `analytics` in `scripts/lib/brief-schema.mjs` (formats, never assumed, agreement with `legal.processing.analytics`, legal market, prospect refusal, `missing`, `summary`). Verify: brief tests.
-- [ ] 1.2 `scripts/lib/analytics.mjs` (providers, origins, hosts, cookie names, storage key) and `scripts/analytics.mjs write|check`. Verify: writer tests (content, stale, no provider, multi-locale paths, Prettier-stable).
-- [ ] 1.3 `legal.mjs` records `processing.analyticsProviders` and requires the privacy page for GA4 or Meta; privacy texts `en` and `es`. Verify: legal tests, an unchanged `legal.json` for briefs without analytics.
+- [x] 1.1 `analytics` in `scripts/lib/brief-schema.mjs` (formats, never assumed, agreement with `legal.processing.analytics`, legal market, prospect refusal, `missing`, `summary`). Verify: brief tests.
+- [x] 1.2 `scripts/lib/analytics.mjs` (providers, origins, hosts, cookie names, storage key) and `scripts/analytics.mjs write|check`. Verify: writer tests (content, stale, no provider, multi-locale paths, Prettier-stable).
+- [x] 1.3 `legal.mjs` records `processing.analyticsProviders` and requires the privacy page for GA4 or Meta; privacy texts `en` and `es`. Verify: legal tests, an unchanged `legal.json` for briefs without analytics.
 
 ## 2. Layer and CSP
 

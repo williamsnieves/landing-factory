@@ -87,6 +87,11 @@ export const FORM_PROVIDERS = ['web3forms', 'whatsapp', 'brevo'];
 /** A brevo (newsletter) form posts to the customer's own Brevo sign-up form; it carries only these fields (add-newsletter). */
 export const BREVO_FIELDS = ['email', 'name'];
 export const FORM_MAX = 3;
+/**
+ * Analytics (design: openspec/changes/add-analytics/design.md): the Cloudflare Web Analytics site token (cookieless),
+ * the GA4 measurement ID and the Meta Pixel ID (both only behind the consent banner). Public by design, never assumed.
+ */
+export const ANALYTICS_FIELDS = ['cloudflareToken', 'ga4', 'metaPixel'];
 /** Prospect landings (design: openspec/changes/add-prospect-landings/design.md): a page built for a business that has not bought yet. */
 export const PROSPECT_STATUSES = ['prospect', 'sold'];
 /**
@@ -277,6 +282,14 @@ export const SCHEMA = obj({
     }),
     FORM_MAX,
   ),
+  // Visit statistics: a cookieless Cloudflare Web Analytics token for any landing; GA4 and the Meta Pixel only behind the
+  // consent banner of the analytics layer. The IDs appear in the page source (not secrets), but they are the customer's
+  // own accounts, so they can never be listed in `assumed`.
+  analytics: obj({
+    cloudflareToken: str({ format: 'cf-token' }),
+    ga4: str({ format: 'ga4-id' }),
+    metaPixel: str({ format: 'meta-pixel' }),
+  }),
   // A page built for a business that has not bought anything yet: where each public fact comes from. While the
   // status is `prospect` the brief cannot carry the prospect's brand or any consent (see validateBrief).
   prospect: obj({
@@ -313,6 +326,7 @@ export function emptyBrief({ language = '', niche = '' } = {}) {
   brief.language = language;
   brief.business.description = niche;
   delete brief.prospect; // opt-in: only a brief for a business that has not bought yet carries it
+  delete brief.analytics; // opt-in: only a landing that measures visits carries it
   return brief;
 }
 
@@ -401,6 +415,8 @@ const PORTRAIT_CONSENT = /^brand\.ownerPortrait$/;
 /** Proof is the customer's own evidence: never a value chosen for them (also covers `proof`, `proof[i]` and their fields). */
 const PROOF_KEY = /^proof(\[\d+\](\.\w+)?)?$/;
 const FORM_KEY = /^forms(\[\d+\](\.(accessKey|action))?)?$/;
+/** Analytics IDs are the customer's own accounts: never a value chosen for them (also covers `analytics`). */
+const ANALYTICS_KEY = /^analytics(\.(cloudflareToken|ga4|metaPixel))?$/;
 
 /** The summary shows a Brevo action URL by its host only. */
 function brevoSummary(action) {
@@ -437,6 +453,18 @@ export function brevoActionProblem(v) {
 }
 
 const FORMATS = {
+  'cf-token': (v) =>
+    /^[0-9a-f]{32}$/i.test(v)
+      ? null
+      : 'expected the Cloudflare Web Analytics site token (32 hexadecimal characters, from the JS snippet of the manual setup)',
+  'ga4-id': (v) =>
+    /^G-[A-Z0-9]{4,12}$/.test(v)
+      ? null
+      : 'expected a GA4 measurement ID such as "G-ABC123XYZ9" (Admin > Data streams; an old "UA-" ID does not work)',
+  'meta-pixel': (v) =>
+    /^\d{15,16}$/.test(v)
+      ? null
+      : 'expected the Meta Pixel (dataset) ID: 15 or 16 digits, from Events Manager',
   'brevo-action': (v) => brevoActionProblem(v),
   language: (v) =>
     /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(v)
@@ -720,6 +748,7 @@ export function validateBrief(
           'a form requires a legal market (legal.markets) and legal.processing.forms: true, so a privacy policy exists and names the form provider',
         );
     }
+    errors.push(...analyticsErrors(brief));
     errors.push(...prospectErrors(brief));
     if (Array.isArray(brief?.assets))
       brief.assets.forEach((asset, index) => {
@@ -761,6 +790,11 @@ export function validateBrief(
             path,
             `a form access key cannot be assumed ("${field}"): it is the customer's own Web3Forms key or Brevo form; leave accessKey or action empty until they have one (a Web3Forms form falls back to WhatsApp, a newsletter form is not rendered)`,
           );
+        if (ANALYTICS_KEY.test(field))
+          return fail(
+            path,
+            `an analytics ID cannot be assumed ("${field}"): it is the customer's own Cloudflare, Google or Meta account; leave it empty until they give it`,
+          );
         if (!parsePath(field))
           return fail(
             path,
@@ -786,6 +820,48 @@ export function validateBrief(
           );
       });
   }
+  return errors;
+}
+
+// --------------------------------------------------------------------------------------------------
+// Analytics
+
+/** The analytics providers a brief uses: { cloudflare, ga4, meta } booleans from filled IDs. */
+export function analyticsProviders(brief) {
+  const a = brief?.analytics;
+  return {
+    cloudflare: isFilled(a?.cloudflareToken),
+    ga4: isFilled(a?.ga4),
+    meta: isFilled(a?.metaPixel),
+  };
+}
+
+/** Does the brief use an analytics provider that needs consent (GA4 or the Meta Pixel)? */
+export const needsConsent = (brief) => {
+  const p = analyticsProviders(brief);
+  return p.ga4 || p.meta;
+};
+
+/** Cross-field rules of the `analytics` section (design 1). Returns [{ path, message }]. */
+function analyticsErrors(brief) {
+  const errors = [];
+  const a = brief.analytics;
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return errors;
+  const { cloudflare, ga4, meta } = analyticsProviders(brief);
+  if (!cloudflare && !ga4 && !meta) return errors;
+  const mode = String(brief.legal?.processing?.analytics ?? '').trim();
+  const wanted = ga4 || meta ? 'cookies' : 'cookieless';
+  if (mode !== wanted)
+    errors.push({
+      path: 'legal.processing.analytics',
+      message: `must be "${wanted}" because analytics ${ga4 || meta ? `sets ${[ga4 && 'ga4', meta && 'metaPixel'].filter(Boolean).join(' and ')} (cookies, only after consent)` : 'sets only cloudflareToken (no cookies)'}; got "${mode || 'empty'}"`,
+    });
+  if ((ga4 || meta) && !hasMarkets(brief))
+    errors.push({
+      path: 'analytics',
+      message:
+        'GA4 or the Meta Pixel requires a legal market (legal.markets), so a privacy policy exists and names them',
+    });
   return errors;
 }
 
@@ -916,6 +992,12 @@ function prospectErrors(brief) {
     );
   if (isFilled(brief.forms))
     fail('forms', `${consent}: a prospect page has no lead forms`);
+  for (const key of ['ga4', 'metaPixel'])
+    if (isFilled(brief.analytics?.[key]))
+      fail(
+        `analytics.${key}`,
+        `${consent}: nobody can accept analytics or advertising cookies for the business yet; leave it empty`,
+      );
   return errors;
 }
 
@@ -1077,6 +1159,24 @@ export const MISSING_FIELDS = [
     'markets',
   ],
   [
+    'analytics.cloudflareToken',
+    false,
+    'Do you want visit statistics? With Cloudflare Web Analytics (no cookies, no banner) create a site in the Cloudflare dashboard (Analytics & Logs > Web Analytics, manual setup) and copy the token of its JS snippet. Never guessed.',
+    'analytics-cookieless',
+  ],
+  [
+    'analytics.ga4',
+    false,
+    'Do you run Google ads or use Google Analytics? Give the GA4 measurement ID (G-..., Admin > Data streams). It only loads after the visitor accepts the cookie banner. Never guessed.',
+    'analytics-cookies',
+  ],
+  [
+    'analytics.metaPixel',
+    false,
+    'Do you run Meta (Facebook, Instagram) ads? Give the Meta Pixel ID (15 or 16 digits, Events Manager). It only loads after the visitor accepts the cookie banner. Never guessed.',
+    'analytics-cookies',
+  ],
+  [
     'forms[0].accessKey',
     false,
     'What is your Web3Forms access key (public; create one at web3forms.com with the email that should receive the leads)? Never guessed. Without it the form opens a prefilled WhatsApp message.',
@@ -1171,6 +1271,8 @@ const PROSPECT_SKIPPED = [
   'brand.ownerPortrait',
   'legal.holder',
   'legal.privacyContact',
+  'analytics.ga4',
+  'analytics.metaPixel',
 ];
 
 /** Fields still empty: required first, then recommended in interview order. */
@@ -1183,6 +1285,11 @@ export function missingFields(brief) {
       (when !== 'personal-brand' || isPersonalBrand(brief)) &&
       (when !== 'local' || isLocalBusiness(brief)) &&
       (when !== 'address' || isFilled(brief?.contact?.address)) &&
+      (when !== 'analytics-cookieless' ||
+        brief?.legal?.processing?.analytics === 'cookieless') &&
+      (when !== 'analytics-cookies' ||
+        (brief?.legal?.processing?.analytics === 'cookies' &&
+          !needsConsent(brief))) &&
       !isFilled(getPath(brief, path)),
   ).map(({ when, ...field }) => field);
   // One question per web3forms form that still has no access key (the path names the form).
@@ -1337,6 +1444,9 @@ export function summarizeBrief(brief) {
       `Form ${index + 1}: ${form.id} (${form.purpose}), ${form.provider}, fields ${(form.fields ?? []).join(', ') || 'none'}${key ? `, ${key}` : ''}`,
     );
   });
+  field('Cloudflare Web Analytics token', 'analytics.cloudflareToken');
+  field('GA4 measurement ID', 'analytics.ga4');
+  field('Meta Pixel ID', 'analytics.metaPixel');
   field('Legal notices', 'legal.notices');
   field('Legal constraints', 'legal.constraints');
   field('Primary keyword', 'seo.primaryKeyword');
