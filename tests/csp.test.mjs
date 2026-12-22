@@ -2,16 +2,15 @@
 // the React islands or the 3D scene: build the starter, load every page in Chromium, scroll it and assert
 // that no securitypolicyviolation event fired. Skipped when no Chromium is installed.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 import { startStatic } from '../scripts/qa/server.mjs';
+import { buildStarter } from './starter-build.mjs';
 import { WEBGL_ARGS } from '../scripts/qa/scene-checks.mjs';
 import { effectiveScriptPolicy } from '../scripts/report/headers.mjs';
 
@@ -25,22 +24,7 @@ let server;
 let browser;
 
 before(async () => {
-  const pkg = createRequire(join(ROOT, 'package.json')).resolve(
-    'astro/package.json',
-  );
-  const meta = JSON.parse(readFileSync(pkg, 'utf8'));
-  const bin = join(
-    dirname(pkg),
-    typeof meta.bin === 'string' ? meta.bin : meta.bin.astro,
-  );
-  const built = spawnSync(
-    process.execPath,
-    [bin, 'build', '--outDir', outDir],
-    {
-      cwd: ROOT,
-      encoding: 'utf8',
-    },
-  );
+  const built = await buildStarter(ROOT, outDir);
   assert.equal(built.status, 0, built.stdout + built.stderr);
   if (skip) return;
   server = await startStatic(outDir);

@@ -1,6 +1,8 @@
 // Progressive enhancement of <Analytics /> (docs/analytics.md). An Astro-processed module script (bundled, hashed by
 // the CSP), loaded only on pages with the component. It is the only place that creates third-party scripts, so the
-// built HTML has no third-party <script src>. Without it nothing loads and the banner stays hidden.
+// built HTML has no third-party <script src>; it spells out no host: the URLs come from the component's markup (the
+// beacon's `data-cf-src`, and the inert `data-consent-src` placeholders of GA4 and the Meta Pixel). Without it nothing
+// loads and the banner stays hidden.
 //
 // Rules: the Cloudflare beacon (cookieless) loads at once. Google Analytics loads only after "analytics" consent and
 // the Meta Pixel only after "advertising" consent (GA4 basic consent mode: gtag is not loaded before consent). The
@@ -35,9 +37,6 @@ declare global {
 }
 
 const STORAGE_KEY = 'lf-consent';
-const CLOUDFLARE_BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
-const GTAG = 'https://www.googletagmanager.com/gtag/js';
-const FBEVENTS = 'https://connect.facebook.net/en_US/fbevents.js';
 const GA_COOKIE = /^(_ga($|_)|_gid$|_gat)/;
 const META_COOKIE = /^_fb[pc]$/;
 
@@ -80,8 +79,8 @@ function inject(src: string, attributes: Record<string, string> = {}): void {
   document.head.append(script);
 }
 
-function loadCloudflare(token: string): void {
-  inject(CLOUDFLARE_BEACON, {
+function loadCloudflare(src: string, token: string): void {
+  inject(src, {
     defer: '',
     'data-cf-beacon': JSON.stringify({ token }),
   });
@@ -100,7 +99,7 @@ function consentSignals(categories: Categories): Record<string, string> {
 
 let gaLoaded = false;
 
-function loadGoogle(id: string, categories: Categories): void {
+function loadGoogle(id: string, src: string, categories: Categories): void {
   if (gaLoaded) {
     window.gtag?.('consent', 'update', consentSignals(categories));
     return;
@@ -115,12 +114,12 @@ function loadGoogle(id: string, categories: Categories): void {
   window.gtag('consent', 'update', consentSignals(categories));
   window.gtag('js', new Date());
   window.gtag('config', id);
-  inject(`${GTAG}?id=${encodeURIComponent(id)}`);
+  inject(src);
 }
 
 let metaLoaded = false;
 
-function loadMeta(id: string): void {
+function loadMeta(id: string, src: string): void {
   if (metaLoaded) {
     window.fbq?.('consent', 'grant');
     return;
@@ -140,7 +139,7 @@ function loadMeta(id: string): void {
   }
   window.fbq('init', id);
   window.fbq('track', 'PageView');
-  inject(FBEVENTS);
+  inject(src);
 }
 
 /** Delete first-party cookies whose name matches, on the host and on each parent domain the page may write. */
@@ -162,8 +161,14 @@ function init(): void {
   const root = document.querySelector<HTMLElement>('[data-analytics]');
   if (!root || root.dataset.analyticsReady) return;
   root.dataset.analyticsReady = 'true';
-  const { cfToken, ga4, metaPixel, consentVersion } = root.dataset;
-  if (cfToken) loadCloudflare(cfToken);
+  const { cfToken, cfSrc, ga4, metaPixel, consentVersion } = root.dataset;
+  if (cfToken && cfSrc) loadCloudflare(cfSrc, cfToken);
+  // The gated script URLs, rendered by the component as inert placeholders.
+  const gated = (provider: string) =>
+    root.querySelector<HTMLElement>(`[data-consent-provider="${provider}"]`)
+      ?.dataset.consentSrc ?? '';
+  const gaSrc = gated('ga4');
+  const metaSrc = gated('meta');
 
   const banner = document.querySelector<HTMLElement>('[data-consent-banner]');
   if (!banner || !consentVersion) return;
@@ -182,8 +187,10 @@ function init(): void {
   let opener: HTMLElement | null = null;
 
   const apply = (categories: Categories) => {
-    if (ga4 && categories.analytics) loadGoogle(ga4, categories);
-    if (metaPixel && categories.advertising) loadMeta(metaPixel);
+    if (ga4 && gaSrc && categories.analytics)
+      loadGoogle(ga4, gaSrc, categories);
+    if (metaPixel && metaSrc && categories.advertising)
+      loadMeta(metaPixel, metaSrc);
   };
 
   const withdraw = (before: Categories, after: Categories) => {

@@ -7,7 +7,9 @@
 //   from Meta before "advertising" consent. "Accept all" and "Reject all" weigh the same, the switches start
 //   unchecked, the page stays usable behind the banner, and <CookieSettingsLink /> in the footer reopens it.
 // Every third-party script is created by client.ts (an Astro-processed module script): the HTML has no third-party
-// <script src>. Without JavaScript nothing loads and the banner stays hidden. Not legal advice.
+// <script src>. The URLs come from scripts.ts as inert `data-consent-src` placeholders (GA4, Meta) and `data-cf-src`
+// (the cookieless beacon); client.ts spells out no host. Without JavaScript nothing loads and the banner stays hidden. Not legal advice.
+import { SCRIPT_URLS } from './scripts';
 import { analyticsTexts } from './texts';
 import type { AnalyticsConfig } from './types';
 
@@ -38,11 +40,27 @@ const button =
 <div
   data-analytics
   data-cf-token={token || undefined}
+  data-cf-src={token ? SCRIPT_URLS.cloudflare : undefined}
   data-ga4={ga4 || undefined}
   data-meta-pixel={meta || undefined}
   data-consent-version={consent ? config.consentVersion : undefined}
   hidden
-></div>
+>
+  {ga4 && (
+    <span
+      data-consent="analytics"
+      data-consent-provider="ga4"
+      data-consent-src={`${SCRIPT_URLS.ga4}?id=${encodeURIComponent(ga4)}`}
+    />
+  )}
+  {meta && (
+    <span
+      data-consent="advertising"
+      data-consent-provider="meta"
+      data-consent-src={SCRIPT_URLS.meta}
+    />
+  )}
+</div>
 {consent && (
   <section
     data-consent-banner

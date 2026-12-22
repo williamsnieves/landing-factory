@@ -38,7 +38,7 @@ Cloudflare Pages offers an "automatic setup" of Web Analytics that injects the b
 | GA4 | `https://www.googletagmanager.com` | `https://*.google-analytics.com`, `https://*.analytics.google.com`, `https://www.googletagmanager.com` | the same |
 | Meta | `https://connect.facebook.net` | `https://www.facebook.com` | `https://www.facebook.com` |
 
-`connect-src` keeps `'self'` and shares one directive with the forms layer's Web3Forms origin; `img-src` keeps `'self' data:`. A site without the file gains nothing. Never `'unsafe-inline'` in `script-src`, never a provider `<script>` written into a page: the layer's `client.ts` creates every third-party script, so the built HTML has none (GA and Meta serve unversioned files, so they could not carry SRI anyway).
+`connect-src` keeps `'self'` and shares one directive with the forms layer's Web3Forms origin; `img-src` keeps `'self' data:`. A site without the file gains nothing. Never `'unsafe-inline'` in `script-src`, never a provider `<script>` written into a page: the layer's `client.ts` creates every third-party script, so the built HTML has none (GA and Meta serve unversioned files, so they could not carry SRI anyway). `client.ts` spells out no host: `<Analytics />` renders the script URLs (from `scripts.ts`) as the beacon's `data-cf-src` and as inert `data-consent-src` placeholders for GA4 and Meta, which the report's `legal-cookies` treats as gated ("verify the consent mechanism").
 
 ## What the banner does
 

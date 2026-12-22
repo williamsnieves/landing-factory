@@ -13,7 +13,6 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -27,6 +26,7 @@ import {
   withAnalyticsInterception,
 } from '../scripts/qa/consent-checks.mjs';
 import { startStatic } from '../scripts/qa/server.mjs';
+import { buildStarter } from './starter-build.mjs';
 import { LAYERS } from '../scripts/site-layers.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -41,19 +41,7 @@ let server;
 let browser;
 
 before(async () => {
-  const pkg = createRequire(join(ROOT, 'package.json')).resolve(
-    'astro/package.json',
-  );
-  const meta = JSON.parse(readFileSync(pkg, 'utf8'));
-  const bin = join(
-    dirname(pkg),
-    typeof meta.bin === 'string' ? meta.bin : meta.bin.astro,
-  );
-  const built = spawnSync(
-    process.execPath,
-    [bin, 'build', '--outDir', outDir],
-    { cwd: ROOT, encoding: 'utf8' },
-  );
+  const built = await buildStarter(ROOT, outDir);
   assert.equal(built.status, 0, built.stdout + built.stderr);
   if (skip) return;
   server = await startStatic(outDir);
@@ -423,18 +411,27 @@ test('texts in English and Spanish, English for other locales', () => {
   );
 });
 
-test('the layer never uses is:inline or set:html and only client.ts names the provider script URLs', () => {
+test('the layer never uses is:inline or set:html, and client.ts spells out no provider host (the URLs are gated placeholders)', () => {
   const dir = join(ROOT, 'src/components/analytics');
   for (const name of readdirSync(dir)) {
     const source = readFileSync(join(dir, name), 'utf8');
     assert.doesNotMatch(source, /is:inline|set:html|innerHTML/, name);
-    if (name !== 'client.ts')
+    if (name !== 'scripts.ts')
       assert.doesNotMatch(
         source,
         /googletagmanager|facebook\.net|cloudflareinsights/,
         name,
       );
   }
+  const html = readFileSync(join(outDir, 'analytics/index.html'), 'utf8');
+  assert.match(
+    html,
+    /data-consent="analytics"[^>]*data-consent-src="https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-DEMO000000"/,
+  );
+  assert.match(
+    html,
+    /data-consent="advertising"[^>]*data-consent-src="https:\/\/connect\.facebook\.net\/en_US\/fbevents\.js"/,
+  );
 });
 
 // --- the optional layer --------------------------------------------------------------------
