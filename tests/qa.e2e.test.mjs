@@ -167,7 +167,12 @@ test('an invalid config is a run error (exit 2), not a pass', () => {
 // --- Privacy record (add-legal-compliance, design Decision 1) --------------------------
 
 test('the privacy record holds cookie names, storage keys and third-party hosts, never their values, and the verdict is unchanged', () => {
-  const r = runQa('privacy', FAST);
+  // The fixture sets _ga at first load, which the consent group fails (see the consent tests below); this test is
+  // about the record itself.
+  const r = runQa('privacy', [
+    ...FAST.slice(0, 1),
+    'lighthouse,impeccable,consent',
+  ]);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.report.verdict, 'passed');
   const record = r.report.pages[0].privacy;
@@ -417,4 +422,66 @@ test('more clips than video.maxPerPage fails video-budget', () => {
   assert.ok(f, 'expected a video-budget count failure');
   assert.equal(f.measured, 2);
   assert.equal(f.threshold, 1);
+});
+
+// --- consent checks (add-analytics, task 3.2) ------------------------------------------
+
+const CONSENT = ['--skip', 'lighthouse,impeccable,reduced-motion,scenes,video'];
+const consentFailures = (r, check) =>
+  r.report.failures.filter((f) => f.check === check);
+
+test('a banner that loads GA4 and Meta only after "Accept all" passes the consent group (hosts answered locally)', () => {
+  const r = runQa('consent-ok', CONSENT);
+  assert.equal(r.status, 0, r.stderr);
+  const consent = r.report.pages[0].consent;
+  assert.deepEqual(consent.firstLoad, { pass: true, hosts: [], cookies: [] });
+  assert.equal(consent.banner, true);
+  assert.deepEqual(consent.declared, { ga4: true, meta: true });
+  assert.equal(consent.reject.pass, true);
+  assert.deepEqual(consent.reject.stored.categories, {
+    analytics: false,
+    advertising: false,
+  });
+  assert.equal(consent.accept.pass, true);
+  assert.deepEqual(consent.accept.requested, [
+    'connect.facebook.net',
+    'www.googletagmanager.com',
+  ]);
+  assert.match(
+    readFileSync(join(r.latest, 'report.md'), 'utf8'),
+    /"Accept all": pass/,
+  );
+});
+
+test('a tracker before consent, a leak after "Reject all" and an accept that loads nothing all fail and name the host', () => {
+  const r = runQa('consent-leaks', CONSENT);
+  assert.equal(r.status, 1, r.stderr);
+  const first = consentFailures(r, 'consent-first-load');
+  assert.ok(
+    first.some(
+      (f) =>
+        f.metric === 'request' && f.measured === 'www.googletagmanager.com',
+    ),
+    'first-load request failure',
+  );
+  assert.ok(
+    first.some((f) => f.metric === 'cookie' && f.measured === '_ga'),
+    'first-load cookie failure',
+  );
+  const reject = consentFailures(r, 'consent-reject');
+  assert.ok(reject.some((f) => f.measured === 'connect.facebook.net'));
+  assert.ok(reject.some((f) => f.metric === 'storage'));
+  const accept = consentFailures(r, 'consent-accept');
+  assert.ok(
+    accept.some((f) => /connect\.facebook\.net\/fbevents\.js/.test(f.message)),
+  );
+});
+
+test('--skip consent skips the consent group and the first-load rule', () => {
+  const r = runQa('consent-leaks', [
+    ...CONSENT.slice(0, 1),
+    `${CONSENT[1]},consent`,
+  ]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.report.pages[0].consent, null);
 });

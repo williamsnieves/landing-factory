@@ -14,6 +14,12 @@ import {
   measureRevealEndState,
 } from './qa/browser-checks.mjs';
 import { loadConfig } from './qa/config.mjs';
+import {
+  firstLoadResult,
+  hasConsentBanner,
+  runConsentChecks,
+  withAnalyticsInterception,
+} from './qa/consent-checks.mjs';
 import { collectPrivacy, recordRequestHosts } from './qa/privacy.mjs';
 import { runImpeccable } from './qa/impeccable.mjs';
 import {
@@ -40,6 +46,7 @@ const CHECKS = [
   'reveal-end-state',
   'scenes',
   'video',
+  'consent',
   'lighthouse',
   'impeccable',
 ];
@@ -175,6 +182,7 @@ async function main() {
       scenes: null,
       video: null,
       privacy: null,
+      consent: null,
       lighthouse: null,
       pageErrors: [],
     }));
@@ -186,12 +194,17 @@ async function main() {
       !skip.has('layout') ||
       !skip.has('reduced-motion') ||
       !skip.has('scenes') ||
-      !skip.has('video')
+      !skip.has('video') ||
+      !skip.has('consent')
     ) {
-      const browser = await chromium.launch({
-        ...(envChrome ? { executablePath: envChrome } : {}),
-        args: WEBGL_ARGS,
-      });
+      // Every context answers requests to Google Analytics, Meta and Cloudflare Web Analytics locally: QA never
+      // contacts them (scripts/qa/consent-checks.mjs).
+      const browser = withAnalyticsInterception(
+        await chromium.launch({
+          ...(envChrome ? { executablePath: envChrome } : {}),
+          args: WEBGL_ARGS,
+        }),
+      );
       cleanups.push(() => browser.close());
       for (const [i, p] of pages.entries()) {
         const report = pageReports[i];
@@ -252,6 +265,14 @@ async function main() {
                   recorder,
                   viewport: vp.width,
                 });
+              // consent-first-load: nothing from Google or Meta before a choice, on every page.
+              if (recorder && !skip.has('consent'))
+                report.consent = {
+                  firstLoad: firstLoadResult(report.privacy, p.path, failures),
+                  banner: null,
+                  reject: null,
+                  accept: null,
+                };
               if (!skip.has('reveal-end-state') && vp.width === privacyWidth) {
                 const re = await page.evaluate(measureRevealEndState, 8000);
                 report.revealEndState = {
@@ -420,6 +441,23 @@ async function main() {
               config,
               failures,
             });
+          }
+        }
+        if (!skip.has('consent') && !report.loadError) {
+          // Pages with the consent banner ([data-consent-banner], the analytics layer) get the reject and accept checks.
+          const html = await fetch(report.url).then((r) => r.text());
+          if (hasConsentBanner(html)) {
+            log(`consent ${p.path}: reject and accept`);
+            report.consent = {
+              firstLoad: report.consent?.firstLoad ?? null,
+              ...(await runConsentChecks({
+                browser,
+                url: report.url,
+                path: p.path,
+                html,
+                failures,
+              })),
+            };
           }
         }
       }
