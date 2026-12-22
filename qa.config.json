@@ -59,7 +59,18 @@
     "maxThirdPartyOrigins": 3,
     "imageSavingsKb": 20,
     "renderBlockingMs": 500,
-    "audit": { "ignore": [] },
+    "audit": {
+      "ignore": [
+        {
+          "id": "GHSA-42h4-gpjh-8xhf",
+          "reason": "domutils 3.2.2 comes only through astro > svgo > css-select (Astro's build-time SVG optimizer), which parses the repository's own SVG files at build time; no visitor input reaches it, and svgo's css-select ^6 range has no patched domutils (fixed only in domutils 4). Review when astro or svgo moves to css-select 7."
+        },
+        {
+          "id": "GHSA-67qx-9g9r-35qr",
+          "reason": "domutils 3.2.2 comes only through astro > svgo > css-select (Astro's build-time SVG optimizer), which parses the repository's own SVG files at build time; no visitor input reaches it, and svgo's css-select ^6 range has no patched domutils (fixed only in domutils 4). Review when astro or svgo moves to css-select 7."
+        }
+      ]
+    },
     "externalLinks": { "max": 50, "gapMs": 250 },
     "live": { "timeoutMs": 10000 },
     "seo": {
