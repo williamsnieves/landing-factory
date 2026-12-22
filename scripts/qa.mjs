@@ -18,7 +18,7 @@ import {
   firstLoadResult,
   hasConsentBanner,
   runConsentChecks,
-  withAnalyticsInterception,
+  HOST_RESOLVER_FLAG,
 } from './qa/consent-checks.mjs';
 import { collectPrivacy, recordRequestHosts } from './qa/privacy.mjs';
 import { runImpeccable } from './qa/impeccable.mjs';
@@ -197,14 +197,14 @@ async function main() {
       !skip.has('video') ||
       !skip.has('consent')
     ) {
-      // Every context answers requests to Google Analytics, Meta and Cloudflare Web Analytics locally: QA never
-      // contacts them (scripts/qa/consent-checks.mjs).
-      const browser = withAnalyticsInterception(
-        await chromium.launch({
-          ...(envChrome ? { executablePath: envChrome } : {}),
-          args: WEBGL_ARGS,
-        }),
-      );
+      // QA never contacts Google Analytics, Meta or Cloudflare Web Analytics: their hosts do not resolve in this
+      // browser, and the consent checks' own contexts answer them locally (scripts/qa/consent-checks.mjs). Request
+      // interception stays out of the other checks: routing every request slowed page loads enough on a CI runner
+      // to fail the 3D poster check.
+      const browser = await chromium.launch({
+        ...(envChrome ? { executablePath: envChrome } : {}),
+        args: [...WEBGL_ARGS, HOST_RESOLVER_FLAG],
+      });
       cleanups.push(() => browser.close());
       for (const [i, p] of pages.entries()) {
         const report = pageReports[i];

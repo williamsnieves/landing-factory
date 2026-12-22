@@ -144,6 +144,8 @@ async function firstVisit(browser, url, timeoutMs) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   });
+  // Answer the provider hosts locally in this context only (the rest of QA relies on HOST_RESOLVER_FLAG).
+  await interceptAnalytics(context);
   const page = await context.newPage();
   const urls = recordUrls(page);
   await page.goto(url, { waitUntil: 'load' });
