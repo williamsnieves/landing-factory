@@ -6,7 +6,7 @@ This guide explains the `legal` area of the landing report and the legal pages t
 
 ## What each check means
 
-Run `npm run qa -- --site <slug>` and then `npm run report -- --site <slug>`. The Markdown report has a Legal section with five items.
+Run `npm run qa -- --site <slug>` and then `npm run report -- --site <slug>`. The Markdown report has a Legal section with six items.
 
 | Item                 | What it looks at                                                                                | Fail                                                                           | Warn                                                                                                | Pass                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -14,6 +14,7 @@ Run `npm run qa -- --site <slug>` and then `npm run report -- --site <slug>`. Th
 | `legal-third-party`  | Fonts, styles, scripts, images and frames from other hosts                                      | never                                                                          | A third-party host receives the visitor's IP address                                                | Nothing is loaded from another host                       |
 | `legal-pages`        | The legal notice and privacy policy the brief's market requires                                 | A page, a footer link, holder data or a pending marker is missing              | No brief, no market, or a market without a rule set: the requirements are unknown                   | Everything the market requires is present and linked      |
 | `legal-forms`        | Forms that collect personal data (lead forms, see `docs/forms.md`) | No consent checkbox linking the privacy page, a host outside `report.forms.providers`, plain HTTP, a policy that does not name the provider, a Web3Forms form without a key | A WhatsApp fallback replaced a Web3Forms form | Every such form has consent, an allowed provider and a policy that names it |
+| `legal-consent`      | The consent banner of a site whose `analytics.json` or `legal.json` declares GA4 or the Meta Pixel (see `docs/analytics.md`) | A page without the banner, the reject control or "Cookie settings", a pre-checked switch, or a privacy policy that does not name a provider | Always when it applies: verify the consent mechanism (QA's `consent` group clicks through it) | never (`na` without GA4 or Meta) |
 | `legal-price-claims` | Discount percentages, struck-through prices, "was / now" prices (English and Spanish)           | never                                                                          | Each claim, with the page and the text; for an EU market the fix names the 30-day lowest-price rule | No claim found                                            |
 
 A check that cannot run is `not run`, never a pass. The runtime part of `legal-cookies` needs a QA run newer than the build.
@@ -22,10 +23,11 @@ A check that cannot run is `not run`, never a pass. The runtime part of `legal-c
 
 A landing that sets no cookie, writes no `localStorage` or `sessionStorage` key and loads nothing from a tracker needs no consent banner. To keep it that way:
 
-- Use cookieless analytics (Plausible, Cloudflare Web Analytics) or none.
+- Use cookieless analytics (Cloudflare Web Analytics through the analytics layer, see `docs/analytics.md`) or none.
 - Self-host fonts and scripts. A font CDN sets no cookie but sends the visitor's IP address to a third party (`legal-third-party` warns).
 - Embed video with `youtube-nocookie.com`, or add `dnt=1` to a Vimeo player URL. Maps and other embeds that set cookies need consent.
-- If a tracker or embed is needed, make it inert until consent: `<script type="text/plain" data-consent="analytics" src="...">` or an embed placeholder with `data-consent-src="..."`. The report then warns "verify the consent mechanism". A consent banner component is not part of the factory yet; it arrives with the first change that adds analytics or embeds. Until then such a page fails the report.
+- If a tracker or embed is needed, make it inert until consent: `<script type="text/plain" data-consent="analytics" src="...">` or an embed placeholder with `data-consent-src="..."`. The report then warns "verify the consent mechanism".
+- Google Analytics 4 and the Meta Pixel go through the factory's own consent banner (the analytics layer, `docs/analytics.md`): nothing of them loads before the visitor accepts, `legal-consent` checks the markup and QA's `consent` group clicks "Reject all" and "Accept all". The choice is stored under `lf-consent`, which is listed in `legal.essentialStorageKeys` by default (it only records the choice).
 - A cookie your hosting sets and that is strictly necessary can be listed in `qa.config.json` under `legal.essentialCookies` (`__cf_bm` and `cf_clearance` are listed already). A storage key goes in `legal.essentialStorageKeys`. Never list a tracker to get a pass.
 
 ## Legal pages from the brief
@@ -48,4 +50,4 @@ A page that uses AI-generated images says so (on a multi-locale site, in every l
 
 ## What this does not cover
 
-Terms of sale, accessibility statements, markets without a rule set, the wording of cookie consent, and whether a price claim is lawful. The report names what it cannot judge; a person decides.
+Terms of sale, accessibility statements, markets without a rule set, whether the banner's wording is enough for a given market, and whether a price claim is lawful. The report names what it cannot judge; a person decides.

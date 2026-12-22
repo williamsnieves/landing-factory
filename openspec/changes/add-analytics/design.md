@@ -85,6 +85,17 @@ Cloudflare Pages' "automatic setup" of Web Analytics injects a beacon at the edg
 
 The `new-landing` skill places `<Analytics />` once per page and `<CookieSettingsLink />` in every footer when the brief has `analytics`, runs `analytics.mjs write`, and lets prune remove the layer otherwise. `/brief-intake` asks "Do you want visit statistics? Do you run Google or Meta ads?" without assuming. `docs/analytics.md` is the owner's guide.
 
+## Decisions taken during implementation
+
+- **The demo's CSP is added in the page frontmatter.** Astro's CSP runtime API (`Astro.csp.insertScriptResource`, `insertDirective`) only took effect when called from the page itself, not from a child component, so `src/pages/analytics/_demo.ts` exports `addDemoCsp(Astro.csp)` and both demo pages call it. The demo's origins are a copy of GA4's and Meta's `script-src` and `connect-src`; the starter's other pages keep their policy byte for byte.
+- **`astro.config.mjs` exports `ANALYTICS_ORIGINS`, `analyticsOrigins(file?)` and `cspDirectives({ legalFile, analyticsFile })`** (default paths: the site's own `src/data/`) so the tests can feed fixtures and compare the table with `PROVIDERS`. A named export from the config file does not change what Astro reads (the default export).
+- **Switches are `<input type="checkbox" role="switch">` with a separate `<label for>` and an `aria-describedby` help text**, not a label wrapping the input: the accessibility lint wants a label with its own text. No `<form>` element (nothing is submitted), and the region is a `<section aria-label>` (an explicit `role="region"` is redundant for the lint).
+- **The first-load rule belongs to the `consent` group** (`--skip consent` skips it too) and reads the 1440 px privacy record of the layout pass, so it costs no extra page load. A page that sets `_ga` at first load now fails QA; the existing privacy-record test runs with `--skip consent` because it is about the record, not the verdict.
+- **QA intercepts through a `Proxy` around the Playwright browser** whose `newContext` adds the routes, so every existing check group (scenes, video, reduced motion) is covered without touching them. Lighthouse runs its own Chrome through chrome-launcher, which has no request interception: `--host-resolver-rules` maps every provider host to `~NOTFOUND`.
+- **QA fixtures** (`tests/fixtures/qa/consent-ok`, `consent-leaks`) are plain HTML with a small inline stand-in for the layer, like the other QA fixtures; the real layer is exercised in a browser by `tests/analytics-layer.test.mjs` on the built starter demo and by `npm run qa` on the starter.
+- **`check-landing` `analytics` also checks the beacon** (`data-cf-token` on every page) for a Cloudflare token, and checks a privacy page for a token-only site only when one exists (cookieless measurement needs no page).
+- **The "Cookie settings" control is hidden until `client.ts` runs**: without JavaScript nothing is stored, so there is nothing to change and a dead button would confuse.
+
 ## Risks
 
 - Google and Meta change their scripts and endpoints; the CSP table may need new origins. A blocked request shows up as a CSP violation in the browser console, not as a broken page.

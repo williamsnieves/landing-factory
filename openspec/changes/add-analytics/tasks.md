@@ -20,6 +20,6 @@
 
 ## 4. Generation and docs
 
-- [ ] 4.1 `new-landing` and `brief-intake` skills. Verify: skill tests.
-- [ ] 4.2 `docs/analytics.md`, `docs/legal.md`, CLAUDE.md. Verify: Prettier.
+- [x] 4.1 `new-landing` and `brief-intake` skills. Verify: skill tests.
+- [x] 4.2 `docs/analytics.md`, `docs/legal.md`, CLAUDE.md. Verify: Prettier.
 - [ ] 4.3 `openspec validate add-analytics --strict`, `npm run format:check`, `npm run lint`, `npm run check`, `npm run check:sites`, `npm run validate:patterns`, `npm run validate:archetypes`, `npm test`, `npm run qa`, `npm run report -- --only static`, one existing site built unchanged. Verify: all pass.
