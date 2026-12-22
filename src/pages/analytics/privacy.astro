@@ -1,0 +1,28 @@
+---
+// Privacy policy of the analytics demo (fixture data in _demo.ts): the "Measurement and cookies" section with
+// Google Analytics and the Meta Pixel. The banner links here and `legal-consent` reads it. Not legal advice; a real
+// landing renders its own src/data/legal.json.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Analytics from '../../components/analytics/Analytics.astro';
+import CookieSettingsLink from '../../components/analytics/CookieSettingsLink.astro';
+import PrivacyPolicy from '../../components/legal/PrivacyPolicy.astro';
+import { addDemoCsp, DEMO_ANALYTICS, DEMO_LEGAL } from './_demo';
+// The demo providers' origins join this page's CSP (Astro's CSP runtime API). A real site gets them from
+// astro.config.mjs, which reads src/data/analytics.json.
+addDemoCsp(Astro.csp);
+---
+
+<BaseLayout
+  title="Privacy policy (analytics demo)"
+  description="Privacy policy of the analytics demo, with fixture data."
+  lang="en"
+  noindex
+>
+  <PrivacyPolicy data={DEMO_LEGAL} locale="en" />
+  <footer slot="footer" class="border-line border-t">
+    <div class="text-ink-soft mx-auto max-w-3xl px-6 py-8 text-sm">
+      <CookieSettingsLink locale="en" />
+    </div>
+  </footer>
+  <Analytics slot="footer" config={DEMO_ANALYTICS} locale="en" />
+</BaseLayout>

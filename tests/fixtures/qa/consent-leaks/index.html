@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fixture consent leaks</title>
+    <meta
+      name="description"
+      content="QA fixture page: GA4 loads before consent and again after Reject all; Accept all loads nothing."
+    />
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        color: #111;
+        background: #fff;
+      }
+      main {
+        padding: 2rem;
+      }
+      section {
+        position: fixed;
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+        background: #fff;
+        border: 1px solid #111;
+        padding: 1rem;
+      }
+    </style>
+    <script>
+      // Wrong on purpose: a tracker and its cookie before any choice.
+      document.cookie = '_ga=GA1.FIXTURE; path=/';
+      const early = document.createElement('script');
+      early.src = 'https://www.googletagmanager.com/gtag/js?id=G-TEST12345';
+      document.head.append(early);
+    </script>
+  </head>
+  <body>
+    <main id="main">
+      <h1>Fixture consent leaks</h1>
+      <p>This page breaks every consent rule. The IDs are fakes.</p>
+    </main>
+    <div
+      data-analytics
+      data-meta-pixel="000000000000001"
+      data-consent-version="meta"
+      hidden
+    ></div>
+    <section data-consent-banner aria-label="Cookie consent">
+      <p>We use the Meta Pixel with your consent.</p>
+      <button type="button" data-consent-reject>Reject all</button>
+      <button type="button" data-consent-accept>Accept all</button>
+    </section>
+    <script>
+      const banner = document.querySelector('[data-consent-banner]');
+      banner
+        .querySelector('[data-consent-reject]')
+        .addEventListener('click', () => {
+          // Wrong on purpose: nothing stored, and the pixel loads anyway.
+          const s = document.createElement('script');
+          s.src = 'https://connect.facebook.net/en_US/fbevents.js';
+          document.head.append(s);
+          banner.hidden = true;
+        });
+      banner
+        .querySelector('[data-consent-accept]')
+        .addEventListener('click', () => {
+          banner.hidden = true;
+        });
+    </script>
+  </body>
+</html>

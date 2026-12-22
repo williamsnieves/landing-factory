@@ -48,6 +48,11 @@
 //                      that shows the map (the [data-location-map] figure or the map image) without a visible link to
 //                      https://www.openstreetmap.org/copyright naming OpenStreetMap, or a map on a page with no osm entry in
 //                      assets.json (see docs/maps.md)
+//   analytics          (only when brief.json has an analytics ID) src/data/analytics.json missing or stale, the analytics layer
+//                      pruned or imported by no page, a built page except 404.html without the consent banner
+//                      (data-consent-banner) and the "Cookie settings" control (data-consent-open) when GA4 or the Meta
+//                      Pixel is set, or without the beacon configuration (data-cf-token) when the Cloudflare token is
+//                      set, or a privacy page that does not name each provider (see docs/analytics.md)
 //   copy-match         (--refs) 8 words in a row of the built page text also appear in a reference page
 //
 // Warnings (never failures): archetype-target, the built layout signature is outside the ranges of the primary
@@ -117,6 +122,9 @@ import {
 } from './lib/i18n-site.mjs';
 import { compareSignatures, targetWarnings } from './lib/layout-core.mjs';
 import { prospectContent } from './prospect.mjs';
+import { analyticsContent } from './analytics.mjs';
+import { providersOf } from './lib/analytics.mjs';
+import { scanSite } from './site-layers.mjs';
 import { loadConfig } from './qa/config.mjs';
 import { SLUG_PATTERN, listSites } from './lib/sites.mjs';
 
@@ -1734,6 +1742,120 @@ function hasProspectSection(siteDir) {
   }
 }
 
+/**
+ * The `analytics` rule (docs/analytics.md). Active only for a brief with an analytics ID: analytics.json current, the
+ * layer present and imported, the banner and the "Cookie settings" control on every built page except 404.html when
+ * GA4 or Meta is set, the beacon configuration on every page when the Cloudflare token is set, and the privacy page
+ * naming each provider (required for GA4 or Meta; checked when it exists for a token only).
+ */
+export function briefAnalyticsProviders(siteDir) {
+  try {
+    const brief = JSON.parse(readFileSync(join(siteDir, 'brief.json'), 'utf8'));
+    return providersOf(brief.analytics ?? {});
+  } catch {
+    return [];
+  }
+}
+
+const PROVIDER_NAMES = {
+  cloudflare: { label: 'Cloudflare', pattern: /cloudflare/i },
+  ga4: { label: 'Google Analytics', pattern: /google analytics/i },
+  meta: { label: 'Meta', pattern: /\bmeta\b/i },
+};
+
+export function checkAnalytics(siteDir) {
+  const slug = basename(siteDir);
+  let brief;
+  try {
+    brief = JSON.parse(readFileSync(join(siteDir, 'brief.json'), 'utf8'));
+  } catch {
+    return []; // brief-facts reports an unreadable brief
+  }
+  const providers = providersOf(brief.analytics ?? {});
+  if (!providers.length) return [];
+  const failures = [];
+  const fail = (item, message) =>
+    failures.push(failure('analytics', item, message));
+  const consent = providers.includes('ga4') || providers.includes('meta');
+
+  const dataFile = join(siteDir, 'src/data/analytics.json');
+  if (!existsSync(dataFile))
+    fail(
+      'src/data/analytics.json',
+      `src/data/analytics.json does not exist; run: node scripts/analytics.mjs write --site ${slug}`,
+    );
+  else if (readFileSync(dataFile, 'utf8') !== analyticsContent(brief))
+    fail(
+      'src/data/analytics.json',
+      `src/data/analytics.json is out of date with brief.json; run: node scripts/analytics.mjs write --site ${slug}`,
+    );
+
+  if (!existsSync(join(siteDir, 'src/components/analytics/Analytics.astro')))
+    fail(
+      'src/components/analytics',
+      `the analytics layer is missing (pruned?); restore it with: node scripts/site-layers.mjs add analytics --site ${slug}`,
+    );
+  else if (!scanSite(siteDir).used.analytics.length)
+    fail(
+      'src/components/analytics',
+      'no page or layout imports <Analytics /> from src/components/analytics/; place it once on every page',
+    );
+
+  const dist = join(siteDir, 'dist');
+  if (!existsSync(dist)) {
+    fail(
+      'dist',
+      `sites/${slug}/dist does not exist; build first (npm run build -w site-${slug}), the analytics check reads the built pages`,
+    );
+    return failures;
+  }
+  const pages = walk(dist, (path) => path.endsWith('.html')).sort();
+  const privacyPages = [];
+  for (const path of pages) {
+    const page = `/${posix(relative(dist, path))}`;
+    const html = readFileSync(path, 'utf8');
+    const route = page.replace(/index\.html$/, '').replace(/\/+$/, '');
+    if (
+      /\sdata-legal-page=["']privacy["']/.test(html) ||
+      Object.entries(LEGAL_PATHS).some(
+        ([suffix, kind]) => kind === 'privacy' && route.endsWith(suffix),
+      )
+    )
+      privacyPages.push({ page, html });
+    if (basename(path) === '404.html') continue;
+    if (consent && !/\sdata-consent-banner(?![\w-])/.test(html))
+      fail(
+        page,
+        `${page} has no consent banner (data-consent-banner): place <Analytics config={analytics} /> on every page`,
+      );
+    if (consent && !/\sdata-consent-open(?![\w-])/.test(html))
+      fail(
+        page,
+        `${page} has no "Cookie settings" control (data-consent-open): put <CookieSettingsLink /> in every footer`,
+      );
+    if (providers.includes('cloudflare') && !/\sdata-cf-token=/.test(html))
+      fail(
+        page,
+        `${page} does not load the Cloudflare Web Analytics beacon (no data-cf-token): place <Analytics config={analytics} /> on every page`,
+      );
+  }
+  if (consent && !privacyPages.length)
+    fail(
+      'privacy',
+      'no privacy page in the build: GA4 and the Meta Pixel need one that names them (node scripts/legal.mjs --site <slug> --write, then render <PrivacyPolicy />)',
+    );
+  for (const { page, html } of privacyPages) {
+    const text = htmlToText(html);
+    for (const id of providers)
+      if (!PROVIDER_NAMES[id].pattern.test(text))
+        fail(
+          page,
+          `the privacy policy ${page} does not name ${PROVIDER_NAMES[id].label}; run node scripts/legal.mjs --site ${slug} --write and rebuild`,
+        );
+  }
+  return failures;
+}
+
 export function checkProspect(siteDir, manifest = readManifest(siteDir)) {
   const briefPath = join(siteDir, 'brief.json');
   if (!existsSync(briefPath)) return [];
@@ -2401,6 +2523,9 @@ export async function runChecks({
     ...(hasProspectSection(siteDir)
       ? [['prospect', () => checkProspect(siteDir, manifest)]]
       : []),
+    ...(briefAnalyticsProviders(siteDir).length
+      ? [['analytics', () => checkAnalytics(siteDir)]]
+      : []),
     ...(existsSync(join(siteDir, 'brief.json'))
       ? [
           [
@@ -2505,6 +2630,10 @@ Final check of sites/<slug>/ after site QA passes. Fails, naming the item, when:
   dark-patterns     a pre-checked checkbox in a form, a countdown timer (data-countdown, or a page script that pairs setInterval
                     with day/hour/minute/second labels) or confirmshaming on a link or button (404.html skipped; Spanish and
                     English). A deadline written as a date, an unchecked box and a plain "No, gracias" pass
+  analytics         (only with an analytics ID in brief.json) a missing or stale src/data/analytics.json, the analytics layer
+                    pruned or unused, a page (404.html skipped) without the consent banner and the "Cookie settings" control
+                    when GA4 or the Meta Pixel is set or without the beacon when the Cloudflare token is set, or a privacy
+                    page that does not name each provider (docs/analytics.md)
   copy-match        (--refs) ${SHINGLE_WORDS} words in a row of the built page also occur in a reference
 
   --site <slug>     the site (required)

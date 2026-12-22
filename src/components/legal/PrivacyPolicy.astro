@@ -32,6 +32,12 @@ const analytics = data.processing.analytics as
 const host = data.hosting.name || p.hostFallback;
 const contact = privacyEmail(data);
 const forms = formsProcessing(data);
+// Analytics (docs/analytics.md): one paragraph per provider, the cookie list when a provider needs consent, and how to
+// change the choice. Absent for a site without analytics.
+const measured = data.processing.analyticsProviders ?? [];
+const withConsent = measured.filter((id) => id !== 'cloudflare');
+const m = p.measurement;
+const cookieRows = m.cookies(withConsent);
 const contactField = data.pending.includes('privacyContact')
   ? 'privacyContact'
   : 'holder.email';
@@ -83,6 +89,53 @@ const contactField = data.pending.includes('privacyContact')
       <li>{p.embeds(data.processing.embeds.join(', '))}</li>
     )}
   </ul>
+
+  {measured.length > 0 && (
+    <section data-legal-measurement>
+      <h2 class="font-display mt-12 text-xl">{m.heading}</h2>
+      {measured.map((id) => (
+        <p class="text-ink-soft mt-3">{m.providers[id]}</p>
+      ))}
+      {withConsent.length > 0 ? (
+        <>
+          <h3 class="font-display mt-8 text-lg">{m.cookiesHeading}</h3>
+          <div class="mt-3 overflow-x-auto" data-qa-allow-clip>
+            <table class="text-ink-soft w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th scope="col" class="py-2 pr-4">
+                    {m.columns.name}
+                  </th>
+                  <th scope="col" class="py-2 pr-4">
+                    {m.columns.provider}
+                  </th>
+                  <th scope="col" class="py-2 pr-4">
+                    {m.columns.purpose}
+                  </th>
+                  <th scope="col" class="py-2">
+                    {m.columns.duration}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {cookieRows.map((row) => (
+                  <tr class="border-line border-t">
+                    <td class="py-2 pr-4 font-mono">{row.name}</td>
+                    <td class="py-2 pr-4">{row.provider}</td>
+                    <td class="py-2 pr-4">{row.purpose}</td>
+                    <td class="py-2">{row.duration}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-ink-soft mt-3">{m.change}</p>
+        </>
+      ) : (
+        <p class="text-ink-soft mt-3">{m.noCookies}</p>
+      )}
+    </section>
+  )}
 
   {data.thirdPartyHosts.length > 0 && (
     <>

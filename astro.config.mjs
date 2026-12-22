@@ -104,11 +104,10 @@ function seoFiles() {
 // These directives also restrict forms to 'self' and the provider. A site without such a form (and the starter,
 // which has no legal.json) gains nothing: no directive is added. public/_headers carries no CSP beyond
 // frame-ancestors, so it does not change.
-function formDirectives() {
+function formDirectives(
+  file = fileURLToPath(new URL('./src/data/legal.json', import.meta.url)),
+) {
   try {
-    const file = fileURLToPath(
-      new URL('./src/data/legal.json', import.meta.url),
-    );
     const forms = JSON.parse(readFileSync(file, 'utf8')).processing?.forms;
     const web3forms = forms?.providers?.includes('web3forms');
     // Only a well-formed https origin on sibforms.com is ever written into the policy.
@@ -130,17 +129,87 @@ function formDirectives() {
       ...(web3forms ? ['https://api.web3forms.com'] : []),
       ...brevo,
     ];
-    return [
-      ...(web3forms || brevo.length
-        ? [`form-action ${formAction.join(' ')}`]
-        : []),
-      ...(web3forms ? ["connect-src 'self' https://api.web3forms.com"] : []),
-    ];
+    return {
+      directives:
+        web3forms || brevo.length
+          ? [`form-action ${formAction.join(' ')}`]
+          : [],
+      connect: web3forms ? ['https://api.web3forms.com'] : [],
+    };
   } catch {
     // no legal data: the site has no form
   }
-  return [];
+  return { directives: [], connect: [] };
 }
+
+// Analytics (docs/analytics.md): a site whose src/data/analytics.json (written from the brief by
+// scripts/analytics.mjs) names a provider opens exactly the origins that provider needs, and nothing else. The
+// layer's client.ts injects every script, so these origins are the whole third-party surface. Keep this table in
+// step with PROVIDERS in scripts/lib/analytics.mjs (tests/analytics-csp.test.mjs compares them). A site without the
+// file, and the starter, gains nothing.
+export const ANALYTICS_ORIGINS = {
+  cloudflareToken: {
+    script: ['https://static.cloudflareinsights.com'],
+    connect: ['https://cloudflareinsights.com'],
+    img: [],
+  },
+  ga4: {
+    script: ['https://www.googletagmanager.com'],
+    connect: [
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://www.googletagmanager.com',
+    ],
+    img: [
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://www.googletagmanager.com',
+    ],
+  },
+  metaPixel: {
+    script: ['https://connect.facebook.net'],
+    connect: ['https://www.facebook.com'],
+    img: ['https://www.facebook.com'],
+  },
+};
+
+export function analyticsOrigins(
+  file = fileURLToPath(new URL('./src/data/analytics.json', import.meta.url)),
+) {
+  const out = { script: [], connect: [], img: [] };
+  try {
+    const data = JSON.parse(readFileSync(file, 'utf8'));
+    for (const [field, origins] of Object.entries(ANALYTICS_ORIGINS)) {
+      if (typeof data[field] !== 'string' || data[field].trim() === '')
+        continue;
+      for (const kind of Object.keys(out))
+        for (const origin of origins[kind])
+          if (!out[kind].includes(origin)) out[kind].push(origin);
+    }
+  } catch {
+    // no analytics data: the site measures nothing
+  }
+  for (const list of Object.values(out)) list.sort();
+  return out;
+}
+
+// One directive per name: the forms' and the analytics' connect-src origins share a single connect-src (a second
+// directive with the same name would be ignored). The starter's policy has no default-src, img-src or connect-src,
+// so adding one narrows it: 'self' stays, and img-src keeps data: as well.
+export function cspDirectives({ legalFile, analyticsFile } = {}) {
+  const forms = formDirectives(legalFile);
+  const analytics = analyticsOrigins(analyticsFile);
+  const connect = [...new Set([...forms.connect, ...analytics.connect])];
+  return [
+    ...forms.directives,
+    ...(connect.length ? [`connect-src 'self' ${connect.join(' ')}`] : []),
+    ...(analytics.img.length
+      ? [`img-src 'self' data: ${analytics.img.join(' ')}`]
+      : []),
+  ];
+}
+
+const analyticsScripts = analyticsOrigins().script;
 
 // Static output: deployable to Cloudflare Pages without an adapter.
 export default defineConfig({
@@ -153,7 +222,11 @@ export default defineConfig({
     // to scriptDirective.resources instead. frame-ancestors cannot be set in a meta tag, so public/_headers
     // keeps it as a response header.
     csp: {
-      directives: ["base-uri 'self'", "object-src 'none'", ...formDirectives()],
+      directives: ["base-uri 'self'", "object-src 'none'", ...cspDirectives()],
+      // Only a site with analytics adds script origins ('self' first: resources replace Astro's default).
+      ...(analyticsScripts.length
+        ? { scriptDirective: { resources: ["'self'", ...analyticsScripts] } }
+        : {}),
       styleDirective: {
         // Style attributes (style="--x: 1" for custom properties, set by components and by the motion layer)
         // cannot be hashed, so style-src-attr keeps 'unsafe-inline'. Injected style is far less dangerous than

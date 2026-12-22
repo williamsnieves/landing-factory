@@ -135,6 +135,23 @@ export function renderMarkdown(report) {
         );
       out.push('');
     }
+    if (page.consent) {
+      const c = page.consent;
+      out.push('Consent', '');
+      if (c.firstLoad)
+        out.push(
+          `- First load: ${mark(c.firstLoad.pass)}; GA or Meta hosts requested: ${c.firstLoad.hosts.join(', ') || 'none'}; consent cookies: ${c.firstLoad.cookies.join(', ') || 'none'}`,
+        );
+      if (c.reject)
+        out.push(
+          `- Banner shown: ${mark(c.banner)}; "Reject all": ${mark(c.reject.pass)}; hosts: ${c.reject.hosts.join(', ') || 'none'}; cookies: ${c.reject.cookies.join(', ') || 'none'}`,
+        );
+      if (c.accept && c.banner)
+        out.push(
+          `- "Accept all": ${mark(c.accept.pass)}; requested (answered locally): ${c.accept.requested.join(', ') || 'none'}${c.accept.missing.length ? `; missing: ${c.accept.missing.join(', ')}` : ''}`,
+        );
+      out.push('');
+    }
     if (page.lighthouse) {
       const lh = page.lighthouse;
       const cats = Object.keys(lh.worst);

@@ -24,6 +24,7 @@ import { resolveReportConfig } from './report/config.mjs';
 import { distItems, loadDist } from './report/dist-scan.mjs';
 import { LEGAL_NOTE, legalItems } from './report/legal.mjs';
 import { formsLegalItem } from './report/legal-forms.mjs';
+import { consentItem } from './report/legal-consent.mjs';
 import { seoItems } from './report/seo.mjs';
 import { countStatuses, summaryLine, verdictOf } from './report/items.mjs';
 import { checkLinks, linkItem, outboundLinks } from './report/links.mjs';
@@ -371,6 +372,13 @@ export async function runReport(values, deps = {}) {
       formsLegalItem({
         model,
         providers: reportConfig.forms.providers,
+        siteCommand: values.site
+          ? `node scripts/legal.mjs --site ${values.site} --write`
+          : 'node scripts/legal.mjs --site <slug> --write',
+      }),
+      consentItem({
+        model,
+        projectDir: paths.projectDir,
         siteCommand: values.site
           ? `node scripts/legal.mjs --site ${values.site} --write`
           : 'node scripts/legal.mjs --site <slug> --write',

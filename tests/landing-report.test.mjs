@@ -382,6 +382,11 @@ test('report config: defaults, overrides merged by key, and every problem listed
       /report\.bogus: unknown key/.test(error.message),
   );
   // The root qa.config.json documents the defaults and stays in sync with them.
+  // Its only difference is the npm advisories accepted with a reason, each of which names one.
   const root = JSON.parse(readFileSync(join(ROOT, 'qa.config.json'), 'utf8'));
-  assert.deepEqual(resolveReportConfig(root.report), resolveReportConfig({}));
+  for (const entry of root.report.audit.ignore)
+    assert.ok(entry.reason.length > 40, `${entry.id} needs a reason`);
+  const report = structuredClone(root.report);
+  report.audit.ignore = [];
+  assert.deepEqual(resolveReportConfig(report), resolveReportConfig({}));
 });

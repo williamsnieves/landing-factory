@@ -26,6 +26,8 @@ export interface LegalData {
     /** `true` in older files; `{ provider, providers, purposes, fields }` once the brief has forms (lead forms). */
     forms: boolean | FormsProcessing;
     embeds: string[];
+    /** Present only when the brief has analytics (add-analytics): the providers, in the order the policy names them. */
+    analyticsProviders?: AnalyticsProvider[];
   };
   hosting: { target: string; name: string };
   thirdPartyHosts: string[];
@@ -50,6 +52,31 @@ export interface FormsProcessing {
   fields: string[];
   /** Present when a Brevo newsletter form is rendered: what it sends and the exact origins its forms post to. */
   newsletter?: { fields: string[]; actionOrigins: string[] };
+}
+
+/** Analytics providers the privacy policy can name (written by scripts/legal.mjs from the brief's `analytics`). */
+export type AnalyticsProvider = 'cloudflare' | 'ga4' | 'meta';
+
+/** One row of the cookie list: name, who sets it, why and for how long. */
+export interface CookieRow {
+  name: string;
+  provider: string;
+  purpose: string;
+  duration: string;
+}
+
+/** The "Measurement and cookies" section of the privacy policy. */
+export interface MeasurementTexts {
+  heading: string;
+  providers: Record<AnalyticsProvider, string>;
+  cookiesHeading: string;
+  columns: Record<keyof CookieRow, string>;
+  /** Rows of the cookie list for the consent-based providers in use (the consent record first). */
+  cookies: (providers: AnalyticsProvider[]) => CookieRow[];
+  /** Cookieless only: nothing is stored on the device, so there is no cookie list. */
+  noCookies: string;
+  /** How to change or withdraw the choice; names the "Cookie settings" control of the analytics layer. */
+  change: string;
 }
 
 export interface Texts {
@@ -81,6 +108,7 @@ export interface Texts {
     /** Paragraphs about the providers of the lead forms (empty for `forms: true`). */
     formsProviders: (forms: FormsProcessing) => string[];
     embeds: (list: string) => string;
+    measurement: MeasurementTexts;
     hostsHeading: string;
     hosts: (list: string) => string;
     rightsHeading: string;
@@ -238,6 +266,60 @@ const EN: Texts = {
     formsProviders: (forms) => formsParagraphs(EN_FORMS, forms),
     embeds: (list) =>
       `This website embeds content from third parties: ${list}. These services may receive your IP address and may set cookies.`,
+    measurement: {
+      heading: 'Measurement and cookies',
+      providers: {
+        cloudflare:
+          'We count visits with Cloudflare Web Analytics, a service of Cloudflare, Inc. It sets no cookies and stores nothing on your device: your browser sends technical data about the visit (the page, the referring page, the browser and its performance) and your IP address, which Cloudflare does not use to identify you, and we only see aggregate figures. This is done in the legitimate interest of knowing how the website is used.',
+        ga4: 'Only if you accept analytics cookies, we use Google Analytics 4, a service of Google Ireland Limited (Ireland), to measure how visitors use the website. It sets the cookies _ga and _ga_<id>, which last up to 2 years, and sends data about your visit and an identifier of your browser to Google, which may transfer them to the United States under the EU-US Data Privacy Framework. Without your consent nothing is loaded from Google.',
+        meta: 'Only if you accept advertising cookies, we use the Meta Pixel, a service of Meta Platforms Ireland Limited (Ireland), to measure the results of our ads and to show ads to people who visited the website. It sets the cookie _fbp, which lasts 90 days, and sends data about your visit to Meta, which may transfer them to the United States under the EU-US Data Privacy Framework. Without your consent nothing is loaded from Meta.',
+      },
+      cookiesHeading: 'Cookies and storage on your device',
+      columns: {
+        name: 'Name',
+        provider: 'Set by',
+        purpose: 'Purpose',
+        duration: 'Duration',
+      },
+      cookies: (providers) => [
+        {
+          name: 'lf-consent (local storage)',
+          provider: 'This website',
+          purpose: 'Remembers your cookie choice (strictly necessary)',
+          duration: 'Until you change it',
+        },
+        ...(providers.includes('ga4')
+          ? [
+              {
+                name: '_ga',
+                provider: 'Google Analytics',
+                purpose: 'Tells visitors apart (with consent only)',
+                duration: '2 years',
+              },
+              {
+                name: '_ga_<id>',
+                provider: 'Google Analytics',
+                purpose: 'Keeps the state of the visit (with consent only)',
+                duration: '2 years',
+              },
+            ]
+          : []),
+        ...(providers.includes('meta')
+          ? [
+              {
+                name: '_fbp',
+                provider: 'Meta Pixel',
+                purpose: 'Measures and targets ads (with consent only)',
+                duration: '90 days',
+              },
+            ]
+          : []),
+      ],
+      noCookies:
+        'This website sets no cookies and stores nothing on your device for measurement.',
+      change:
+        'You can change or withdraw your choice at any time with the "Cookie settings" link at the foot of every page. Withdrawing is as easy as giving consent: from then on nothing is loaded from Google or Meta, and the cookies they set on this website are deleted.',
+    },
     hostsHeading: 'Third-party servers',
     hosts: (list) =>
       `Loading this website requests resources from these third-party servers, which receive your IP address: ${list}.`,
@@ -305,6 +387,61 @@ const ES: Texts = {
     formsProviders: (forms) => formsParagraphs(ES_FORMS, forms),
     embeds: (list) =>
       `Este sitio web incorpora contenido de terceros: ${list}. Estos servicios pueden recibir tu dirección IP y pueden instalar cookies.`,
+    measurement: {
+      heading: 'Medición y cookies',
+      providers: {
+        cloudflare:
+          'Contamos las visitas con Cloudflare Web Analytics, un servicio de Cloudflare, Inc. No instala cookies ni guarda nada en tu dispositivo: tu navegador envía datos técnicos de la visita (la página, la página de origen, el navegador y su rendimiento) y tu dirección IP, que Cloudflare no usa para identificarte, y nosotros solo vemos cifras agregadas. Se hace por el interés legítimo de saber cómo se usa el sitio web.',
+        ga4: 'Solo si aceptas las cookies de analítica, usamos Google Analytics 4, un servicio de Google Ireland Limited (Irlanda), para medir cómo usan el sitio web los visitantes. Instala las cookies _ga y _ga_<id>, que duran hasta 2 años, y envía a Google datos de tu visita y un identificador de tu navegador, que Google puede transferir a Estados Unidos al amparo del Marco de Privacidad de Datos UE-EE. UU. Sin tu consentimiento no se carga nada de Google.',
+        meta: 'Solo si aceptas las cookies de publicidad, usamos el Píxel de Meta, un servicio de Meta Platforms Ireland Limited (Irlanda), para medir los resultados de nuestros anuncios y mostrar anuncios a quienes visitaron el sitio web. Instala la cookie _fbp, que dura 90 días, y envía a Meta datos de tu visita, que Meta puede transferir a Estados Unidos al amparo del Marco de Privacidad de Datos UE-EE. UU. Sin tu consentimiento no se carga nada de Meta.',
+      },
+      cookiesHeading: 'Cookies y almacenamiento en tu dispositivo',
+      columns: {
+        name: 'Nombre',
+        provider: 'La instala',
+        purpose: 'Finalidad',
+        duration: 'Duración',
+      },
+      cookies: (providers) => [
+        {
+          name: 'lf-consent (almacenamiento local)',
+          provider: 'Este sitio web',
+          purpose: 'Recuerda tu elección de cookies (estrictamente necesaria)',
+          duration: 'Hasta que la cambies',
+        },
+        ...(providers.includes('ga4')
+          ? [
+              {
+                name: '_ga',
+                provider: 'Google Analytics',
+                purpose: 'Distingue a los visitantes (solo con consentimiento)',
+                duration: '2 años',
+              },
+              {
+                name: '_ga_<id>',
+                provider: 'Google Analytics',
+                purpose:
+                  'Mantiene el estado de la visita (solo con consentimiento)',
+                duration: '2 años',
+              },
+            ]
+          : []),
+        ...(providers.includes('meta')
+          ? [
+              {
+                name: '_fbp',
+                provider: 'Píxel de Meta',
+                purpose: 'Mide y dirige anuncios (solo con consentimiento)',
+                duration: '90 días',
+              },
+            ]
+          : []),
+      ],
+      noCookies:
+        'Este sitio web no instala cookies ni guarda nada en tu dispositivo para medir las visitas.',
+      change:
+        'Puedes cambiar o retirar tu elección en cualquier momento con el enlace "Configuración de cookies" al pie de cada página. Retirar el consentimiento es tan fácil como darlo: desde entonces no se carga nada de Google ni de Meta y se eliminan las cookies que instalaron en este sitio web.',
+    },
     hostsHeading: 'Servidores de terceros',
     hosts: (list) =>
       `La carga de este sitio web solicita recursos a estos servidores de terceros, que reciben tu dirección IP: ${list}.`,

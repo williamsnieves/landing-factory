@@ -3,6 +3,8 @@ import * as chromeLauncher from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import desktopConfig from 'lighthouse/core/config/desktop-config.js';
 
+import { HOST_RESOLVER_FLAG } from './consent-checks.mjs';
+
 export const CATEGORIES = [
   'performance',
   'accessibility',
@@ -16,6 +18,8 @@ const CHROME_FLAGS = [
   '--no-sandbox',
   '--disable-gpu',
   '--disable-dev-shm-usage',
+  // Google Analytics, Meta and Cloudflare Web Analytics never resolve: Lighthouse never contacts them.
+  HOST_RESOLVER_FLAG,
 ];
 
 export function launchChrome(chromePath) {

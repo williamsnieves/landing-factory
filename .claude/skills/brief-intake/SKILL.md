@@ -98,6 +98,17 @@ Asked right after the legal step, because a form needs a market and `legal.proce
 
 If the customer wants no form, leave `forms` empty.
 
+## The analytics question
+
+Asked right after the forms question, because the answer decides `legal.processing.analytics` and whether the page shows a cookie banner. Ask it as: "Do you want visit statistics? Do you run Google or Meta ads?" Never assume the answer, and never assume an ID. Give the reason in one line: visit counts without cookies need no banner; Google Analytics and the Meta Pixel set cookies, so the page asks every visitor first with a banner (Accept all, Reject all, Settings) and loads nothing from Google or Meta before a yes. Guide: `docs/analytics.md`.
+
+1. **Visit statistics without cookies.** When they only want to know how many people visit: Cloudflare Web Analytics. They create a site in the Cloudflare dashboard (Analytics & Logs > Web Analytics, add the domain, choose the manual JavaScript setup) and copy the `token` from the snippet (32 hexadecimal characters). Write it in `analytics.cloudflareToken` and set `legal.processing.analytics` to `cookieless`. On Cloudflare Pages tell them to leave the automatic setup off (our page loads the beacon itself; an injected one would be blocked by its security policy).
+2. **Google ads or Google Analytics.** Ask for the GA4 measurement ID (`G-` and letters and digits; Admin > Data streams > the web stream). Write it in `analytics.ga4`.
+3. **Meta ads (Facebook, Instagram).** Ask for the Meta Pixel ID (15 or 16 digits; Events Manager > the dataset). Write it in `analytics.metaPixel`.
+4. **Legal.** With GA4 or the Meta Pixel set `legal.processing.analytics` to `cookies` (validation names the mismatch otherwise) and make sure `legal.markets` is named, so the privacy policy exists and names Google (Google Ireland Limited) and Meta (Meta Platforms Ireland Limited), their cookies and the transfer to the United States. A Cloudflare token can sit next to them. Say once that the banner and the policy support compliance and are not legal advice.
+
+The IDs appear in the page source (they are not secrets), but they are the customer's own accounts: never invent, guess or reuse one from another customer, and never list them in `assumed` (validation fails with "an analytics ID cannot be assumed"). When the customer does not have an ID yet, leave it empty and say what is missing. A prospect brief (`prospect.status: "prospect"`) never gets GA4 or a Meta Pixel (nobody can consent for the business yet); skip steps 2 and 3. If the customer wants no statistics, leave `analytics` out and `legal.processing.analytics` at `none`.
+
 ## The search question
 
 Asked after the legal step and before the assets, because it decides the title, the main heading and the structured data of the page. Give one line of why: the page is written around the phrase customers search for, and the area decides the local search markup.

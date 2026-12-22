@@ -15,7 +15,8 @@ export const TRACKER_CATEGORIES = [
 export const LEGAL_DEFAULTS = Object.freeze({
   // Cookie names and storage keys that are strictly necessary (a trailing * matches a prefix).
   essentialCookies: ['__cf_bm', 'cf_clearance'],
-  essentialStorageKeys: [],
+  // `lf-consent` only records the visitor's cookie choice (the analytics layer, docs/analytics.md).
+  essentialStorageKeys: ['lf-consent'],
   // Extra hosts: { host, category, path? } with a category of TRACKER_CATEGORIES. They win over the built-in list.
   trackers: [],
 });
@@ -102,6 +103,8 @@ export const BUILTIN_HOSTS = [
   // Cookieless analytics
   { host: 'plausible.io', category: 'cookieless' },
   { host: 'static.cloudflareinsights.com', category: 'cookieless' },
+  // The collection endpoint of the Cloudflare Web Analytics beacon.
+  { host: 'cloudflareinsights.com', category: 'cookieless' },
 ];
 
 /** Does `hostname` equal `host` or end with `.host`? */

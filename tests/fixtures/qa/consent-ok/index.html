@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fixture consent ok</title>
+    <meta
+      name="description"
+      content="QA fixture page: a consent banner that loads GA4 and Meta only after Accept all."
+    />
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        color: #111;
+        background: #fff;
+      }
+      main {
+        padding: 2rem;
+      }
+      section {
+        position: fixed;
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+        background: #fff;
+        border: 1px solid #111;
+        padding: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="main">
+      <h1>Fixture consent ok</h1>
+      <p>
+        Nothing loads from Google or Meta until the visitor accepts. The IDs are
+        fakes.
+      </p>
+    </main>
+    <div
+      data-analytics
+      data-ga4="G-TEST12345"
+      data-meta-pixel="000000000000001"
+      data-consent-version="ga4+meta"
+      hidden
+    ></div>
+    <section data-consent-banner aria-label="Cookie consent" hidden>
+      <p>We use Google Analytics and the Meta Pixel with your consent.</p>
+      <button type="button" data-consent-reject>Reject all</button>
+      <button type="button" data-consent-accept>Accept all</button>
+    </section>
+    <script>
+      // A stand-in for the analytics layer: the scripts are created only after "Accept all".
+      const banner = document.querySelector('[data-consent-banner]');
+      const store = (on) =>
+        localStorage.setItem(
+          'lf-consent',
+          JSON.stringify({
+            version: 'ga4+meta',
+            date: new Date().toISOString(),
+            categories: { analytics: on, advertising: on },
+          }),
+        );
+      const inject = (src) => {
+        const s = document.createElement('script');
+        s.src = src;
+        document.head.append(s);
+      };
+      if (!localStorage.getItem('lf-consent')) banner.hidden = false;
+      banner
+        .querySelector('[data-consent-reject]')
+        .addEventListener('click', () => {
+          store(false);
+          banner.hidden = true;
+        });
+      banner
+        .querySelector('[data-consent-accept]')
+        .addEventListener('click', () => {
+          store(true);
+          banner.hidden = true;
+          inject('https://www.googletagmanager.com/gtag/js?id=G-TEST12345');
+          inject('https://connect.facebook.net/en_US/fbevents.js');
+        });
+    </script>
+  </body>
+</html>

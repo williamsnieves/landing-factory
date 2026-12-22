@@ -13,7 +13,10 @@ const read = (file) =>
 test('qa.config.json is valid and matches the roadmap defaults', () => {
   const file = read('qa.config.json');
   assert.deepEqual(validateConfig(file), []);
-  assert.deepEqual(file, DEFAULT_CONFIG);
+  // The one documented difference: npm advisories accepted with a reason (report.audit.ignore).
+  const withoutIgnores = structuredClone(file);
+  withoutIgnores.report.audit.ignore = [];
+  assert.deepEqual(withoutIgnores, DEFAULT_CONFIG);
 });
 
 test('a missing config file falls back to the defaults', () => {
